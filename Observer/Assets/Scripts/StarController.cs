@@ -1,13 +1,9 @@
 using UnityEngine;
-
-public class StarController : MonoBehaviour, IGameTime
+public class StarController : MonoBehaviour, IObserver
 {
-    [SerializeField] float fadeOutStart = 0.1f;
-    [SerializeField] float fadeOutEnd = 0.25f;
-    [SerializeField] float fadeInStart = 0.75f;
-    [SerializeField] float fadeInEnd = 1f;
+    [SerializeField] AnimationCurve alphaCurve;
     SpriteRenderer _spriteRenderer;
-    TimeManager _timeManager;
+    IObservable _timeManager;
 
     void Awake()
     {
@@ -18,29 +14,11 @@ public class StarController : MonoBehaviour, IGameTime
     void OnEnable() => _timeManager?.RegisterObserver(this);
     void OnDisable() => _timeManager?.RemoveObserver(this);
 
-    public void OnTimeUpdated(float time01)
+    public void OnNotify(float time01)
     {
-        float alpha = 1f;
-        if (time01 < fadeOutStart || time01 > fadeInEnd)
-        {
-            alpha = 1f;
-        }
-        else if (time01 >= fadeOutEnd && time01 <= fadeInStart)
-        {
-            alpha = 0f;
-        }
-        else if (time01 >= fadeOutStart && time01 < fadeOutEnd)
-        {
-            float t = Mathf.InverseLerp(fadeOutStart, fadeOutEnd, time01);
-            alpha = Mathf.Lerp(1f, 0f, t);
-        }
-        else if (time01 > fadeInStart && time01 <= fadeInEnd)
-        {
-            float t = Mathf.InverseLerp(fadeInStart, fadeInEnd, time01);
-            alpha = Mathf.Lerp(0f, 1f, t);
-        }
-        Color color = _spriteRenderer.color;
-        color.a = alpha;
-        _spriteRenderer.color = color;
+        float currentAlpha = alphaCurve.Evaluate(time01);
+        Color c = _spriteRenderer.color;
+        c.a = currentAlpha;
+        _spriteRenderer.color = c;
     }
 }

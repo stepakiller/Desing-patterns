@@ -1,43 +1,23 @@
 using UnityEngine;
-
-public class SunController : MonoBehaviour, IGameTime
+public class SunController : MonoBehaviour, IObserver
 {
-    public Transform posNightStart;
-    public Transform posZenith;
-    public Transform posNightEnd;
-    TimeManager _timeManager;
-    void Awake() => _timeManager = FindFirstObjectByType<TimeManager>();
+    [SerializeField] Transform centerPoint;
+    [SerializeField] float orbitRadius = 8f;
+    [SerializeField] float phaseOffset = -90f;
+    IObservable _timeManager;
 
+    void Awake() => _timeManager = FindFirstObjectByType<TimeManager>();
     void OnEnable() => _timeManager?.RegisterObserver(this);
     void OnDisable() => _timeManager?.RemoveObserver(this);
 
-    public void OnTimeUpdated(float time01)
+    public void OnNotify(float time01)
     {
-        Vector3 targetPos;
-        if (time01 >= 0.25f && time01 <= 0.75f)
-        {
-            float dayT = (time01 - 0.25f) / 0.5f;
-            if (dayT < 0.5f)
-            {
-                float riseT = dayT / 0.5f;
-                targetPos = Vector3.Lerp(posNightStart.position, posZenith.position, riseT);
-            }
-            else
-            {
-                float setT = (dayT - 0.5f) / 0.5f;
-                targetPos = Vector3.Lerp(posZenith.position, posNightEnd.position, setT);
-            }
-        }
-        else
-        {
-            float relativeNightTime;
-            if (time01 > 0.75f) relativeNightTime = time01 - 0.75f;
-            else relativeNightTime = time01 + 0.25f; 
-            float nightT = relativeNightTime / 0.5f;
-            targetPos = Vector3.Lerp(posNightEnd.position, posNightStart.position, nightT);
-            targetPos.y -= 3.0f * Mathf.Sin(nightT * Mathf.PI); 
-        }
-
-        transform.position = targetPos;
+        if (centerPoint == null) return;
+        float angleDeg = (time01 * 360f) + phaseOffset;
+        float angleRad = angleDeg * Mathf.Deg2Rad;
+        Vector3 newPos = centerPoint.position;
+        newPos.x += Mathf.Cos(angleRad) * orbitRadius;
+        newPos.y += Mathf.Sin(angleRad) * orbitRadius;
+        transform.position = newPos;
     }
 }
