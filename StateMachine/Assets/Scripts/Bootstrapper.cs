@@ -6,13 +6,9 @@ public class Bootstrapper : MonoBehaviour
     [SerializeField] PlayerContext _playerContext;
     [SerializeField] PlayerMovement _playerMovement;
     [SerializeField] TMP_Text _hudText;
-
     InputReader _inputReader;
     StateMachine _playerSM;
     StateMachine _gameSM;
-    GameState _gameState;
-    PauseState _pauseState;
-    FinalState _finalState;
 
     void Awake()
     {
@@ -20,16 +16,16 @@ public class Bootstrapper : MonoBehaviour
         _inputReader.OnMove += HandleMove;
         _playerMovement.Init(_playerContext);
         _playerSM = new StateMachine();
-        new PlayerStateFactory(_playerSM, _playerContext, _inputReader, _hudText);
-
+        var initializer = new PlayerStateInitializer();
+        var stateSequence = initializer.Initialize(_playerSM, _playerContext, _inputReader);
+        new PlayerStateSwitcher(_playerSM, stateSequence, _inputReader, _hudText);
         _gameSM = new StateMachine();
-        _gameState = new GameState(_inputReader);
-        _pauseState = new PauseState();
-        _finalState = new FinalState(_playerContext, _playerMovement);
-
+        _gameSM.AddState(new GameState(_inputReader));
+        _gameSM.AddState(new PauseState());
+        _gameSM.AddState(new FinalState(_playerContext, _playerMovement));
         _inputReader.OnTogglePause += TogglePause;
         _inputReader.OnFinalState += SetFinalState;
-        _gameSM.Initialize(_gameState);
+        _gameSM.ChangeState<GameState>(); 
     }
 
     void Update()
@@ -43,13 +39,13 @@ public class Bootstrapper : MonoBehaviour
 
     void TogglePause()
     {
-        if (_gameSM.CurrentState is GameState) _gameSM.ChangeState(_pauseState);
-        else if (_gameSM.CurrentState is PauseState) _gameSM.ChangeState(_gameState);
+        if (_gameSM.CurrentState is GameState) _gameSM.ChangeState<PauseState>();
+        else if (_gameSM.CurrentState is PauseState) _gameSM.ChangeState<GameState>();
     }
 
     void SetFinalState()
     {
-        if (!(_gameSM.CurrentState is FinalState))_gameSM.ChangeState(_finalState);
+        if (!(_gameSM.CurrentState is FinalState)) _gameSM.ChangeState<FinalState>();
     }
 
     void OnDestroy()
